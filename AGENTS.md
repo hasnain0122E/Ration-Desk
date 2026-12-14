@@ -7,12 +7,16 @@ Write rules about HOW to work. Do not write features here: features go in specs.
 
 ## 1. About the project
 <!-- 2 or 3 lines: what is this app, and who uses it? -->
-Write here
+Ration Desk is a web app for a welfare desk in Karachi that gives free monthly ration to families.
+Volunteers register families and hand out ration; a supervisor checks difficult cases.
 
 ## 2. Tech and folders
 <!-- Which tools? Which folder holds what? -->
 - Next.js (App Router) with TypeScript. Tests with Vitest.
-- Write here: what goes in app/, lib/, tests/ and specs/
+- app/: screens, page code, and saving and loading data.
+- lib/: business rules only.
+- tests/: one test file per feature, like tests/01-families.test.ts.
+- specs/: one folder per feature with spec.md, plan.md and tasks.md.
 
 ## 3. Commands
 - Install: `npm install`
@@ -22,27 +26,49 @@ Write here
 
 ## 4. How we work
 <!-- The order AI must follow. Example: read the spec first, one task at a time, stop after each task. -->
-- Write here
+- Before coding, read the feature's spec.md, plan.md and tasks.md. If one is missing, write it first.
+- Do one task from tasks.md, run its check, then stop and wait.
+- If the brief or spec is unclear or silent, ask. Do not guess.
+- If a rule changes, update the spec before the code.
+- Build only what the spec asks for.
 
 ## 5. Code rules
 <!-- Example: keep business rules in lib/ only. Small functions. Simple names. -->
-- Write here
+- Write each business rule once, in lib/. Screens call it and never repeat it.
+- Use small functions and clear names. Avoid `any`.
+- Follow the style of the code already there.
+- Do not refactor or reformat code outside the current task.
 
 ## 6. Testing rules
 <!-- Example: every rule in the spec has a test. Never delete or skip a test to make it pass. -->
-- Write here
+- Write the test before the code and see it fail.
+- Every acceptance criterion has a test, named with its rule number.
+- Test the limits: just below, at and just above.
+- Each test makes its own data and does not depend on today's date or on other tests.
+- Never delete, skip or weaken a test to make it pass.
 
 ## 7. Git rules
 <!-- Example: one branch per feature. Never push straight to main. Commit message style. -->
-- Write here
+- One branch per feature, like feature/01-families. Never push straight to main.
+- Make one small commit per task, like "01 Families: check phone format (R3)".
+- Commit, push or merge only when I ask.
+- Open a pull request using the template and fill it honestly.
 
 ## 8. Safety and data
 <!-- Example: made-up data only. Never show a full CNIC. Ask before installing a package or deleting a file. -->
-- Write here
+- Use made-up names, CNICs and phone numbers only.
+- Do not print full CNICs or phone numbers in logs or screenshots.
+- Never commit secrets or .env files.
+- Ask before installing a package or deleting a file.
+- Do not change .github/workflows/tests.yml.
 
 ## 9. A task is done when
 <!-- Your checklist. Example: tests pass, build passes, tasks.md ticked. -->
-- Write here
+- Its check in tasks.md passes and the task is ticked.
+- `npm test` and `npm run build` both pass.
+- Screen changes are checked by hand in the browser.
+- spec.md and plan.md still match the code.
+- You have told me what changed and anything not done or not checked.
 
 ## 10. Function names (do not change)
 The lead's tests use these. They are written in `lib/ration-desk.ts`.
