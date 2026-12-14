@@ -11,7 +11,7 @@ The welfare desk keeps families in a register, so some collect ration twice. Vol
 ## 2. User stories
 - As a volunteer, I want to register a family, so that the desk knows who they are and whether they can get ration.
 - As a volunteer, I want a clear message when a detail is wrong, so that I can correct it with the family still at the desk.
-- As a supervisor, I want to know which families need review, so that I can check them before they get ration.
+- As a supervisor, I want a family that needs review to be marked when it is registered, so that I can check it before they get ration.
 
 ## 3. Rules
 - R1: A family cannot be registered without the name of its head.
@@ -128,9 +128,11 @@ Each family here has 4 members unless stated.
 - Printing
 - Giving ration (Feature 3)
 - A supervisor changing the status of a review family
+- A list of registered families
 
 ## 7. Questions and client answers
 Not used in this project. Where the brief is silent, the choice is written in the rules, criteria and edge cases above.
 
 ## 8. Change log
 - v1 (2026-12-14): first version, from the client brief. No client meeting; gaps filled with simple defaults.
+- v2 (2026-12-14): removed the list of families; the desk records only the number of family members.

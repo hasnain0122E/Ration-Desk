@@ -10,8 +10,8 @@ All family rules go in lib/ration-desk.ts, keeping every existing name, input an
 ## 2. Files
 | File | New or changed | What it does |
 |---|---|---|
-| lib/ration-desk.ts | changed | maskCnic, createRationDesk, registerFamily, getFamily, getData, listFamilies |
-| tests/01-families.test.ts | new | one test for each acceptance criterion, plus one for listFamilies |
+| lib/ration-desk.ts | changed | maskCnic, createRationDesk, registerFamily, getFamily, getData |
+| tests/01-families.test.ts | new | one test for each acceptance criterion |
 | app/desk-storage.ts | new | loads and saves the desk data in the browser |
 | app/families/page.tsx | new | the families screen |
 | app/page.tsx | changed | a link to the families screen |
@@ -34,9 +34,6 @@ The desk copies the data when it loads it and when it gives it out, so two desks
 | registerFamily(input) | the family's details | { ok: true, status } or { ok: false, error } | R1 to R8, R10 |
 | getFamily(cnic) | CNIC, outer spaces ignored | a copy of the family, or nothing | R7, R8 |
 | getData() | nothing | a copy of all saved data | R10 |
-| listFamilies(data) | saved data | copies of all families, in order | R8, R9 |
-
-listFamilies is a new export. It is needed because the desk has no method that lists families, and the screen should not read the inside of the saved data itself.
 
 How registerFamily works:
 1. Remove outer spaces from name, CNIC and phone.
@@ -60,9 +57,8 @@ Error messages (each names its detail, and none contains a CNIC):
 ## 5. Screens
 The families screen has:
 - A form with name, CNIC, phone, area (a dropdown of the five areas), members, monthly income and a Register button.
-- After a successful save: a message with the status, and an empty form.
+- After a successful save: a message with the masked CNIC and the status, and an empty form. A review family is marked "supervisor must check".
 - After a refusal: the error message, and the typed values stay so they can be corrected.
-- A list of registered families: name, masked CNIC, area, members and status. Review families are marked "supervisor must check". Nothing can be edited.
 
 An empty members or income box must be passed on as "not a number", never as 0. Data is loaded after the page opens in the browser, and saved after each successful registration.
 
@@ -130,13 +126,12 @@ All tests are in tests/01-families.test.ts. Each makes its own desk. A "refused"
 | R10-b corrected family is accepted | R10-b | tests/01-families.test.ts |
 | R10-c two wrong details save nothing | R10-c | tests/01-families.test.ts |
 | R10-d message names the phone only | R10-d | tests/01-families.test.ts |
-| R8 listFamilies returns all families in order | (listFamilies) | tests/01-families.test.ts |
 
 R8-l and R9-a talk about the screen. The tests check the rules behind them; what the screen shows is checked by hand, because the test tools cannot open a page.
 
 ## 7. Risks
 - An empty income box read as 0 would make a family eligible. Check by hand that it is refused.
-- The full CNIC could appear in the family list or a message. Check the screen by hand after registering.
+- The full CNIC could appear in a message. Check the screen by hand after registering.
 - The CNIC box shows what the volunteer types, so clear it after each successful save.
 - The page is prepared before it reaches the browser, where saved data does not exist yet. Read the Next.js guide in node_modules/next/dist/docs/ first, and run `npm run build`.
 - Saving before the data has loaded could wipe it. Check that families stay after a refresh.
