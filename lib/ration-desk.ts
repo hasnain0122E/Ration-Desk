@@ -58,14 +58,24 @@ export function maskCnic(cnic: string): string {
   return `${cnic.slice(0, 6)}*******${cnic.slice(13)}`;
 }
 
+/** The package a family of this size gets. */
+export function packageFor(members: number): Record<Item, number> {
+  return { ...(members >= LARGE_FAMILY_FROM ? LARGE_PACKAGE : SMALL_PACKAGE) };
+}
+
 /** What getData() gives out and createRationDesk() takes back. */
-type StoredData = { families: Family[] };
+type StoredData = { families: Family[]; stock: Record<Item, number> };
 
 const CNIC_PATTERN = /^\d{5}-\d{7}-\d$/;
 const PHONE_PATTERN = /^03\d{9}$/;
 const MAX_MEMBERS = 20;
 const ELIGIBLE_LIMIT = 8000; // rupees per person
 const REVIEW_LIMIT = 12000; // rupees per person
+const NO_STOCK: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+const SMALL_PACKAGE: Record<Item, number> = { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
+const LARGE_PACKAGE: Record<Item, number> = { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
+const LARGE_FAMILY_FROM = 5; // members
+const LOW_STOCK_PACKAGES = 5; // an item is low below this many Large packages
 
 function withoutOuterSpaces(input: FamilyInput): FamilyInput {
   return { ...input, name: input.name.trim(), cnic: input.cnic.trim(), phone: input.phone.trim() };
@@ -94,8 +104,18 @@ function statusFor(income: number, members: number): Status {
   return "not_eligible";
 }
 
+function isItem(item: string): item is Item {
+  return (ITEMS as readonly string[]).includes(item);
+}
+
 function notBuiltYet(): never {
   throw new Error("Not built yet");
+}
+
+/** Data saved before stock existed has no stock field, so every item starts at 0. */
+function loadStored(saved: DeskData): StoredData {
+  const copy = structuredClone(saved ?? {}) as Partial<StoredData>;
+  return { families: copy.families ?? [], stock: { ...NO_STOCK, ...copy.stock } };
 }
 
 /**
@@ -103,7 +123,7 @@ function notBuiltYet(): never {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  const data: StoredData = saved ? structuredClone(saved as StoredData) : { families: [] };
+  const data = loadStored(saved);
   const findFamily = (cnic: string) => data.families.find((family) => family.cnic === cnic.trim());
 
   return {
@@ -126,9 +146,17 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
     getData: () => structuredClone(data),
 
-    addStock: notBuiltYet,
-    getStock: notBuiltYet,
-    getLowStockItems: notBuiltYet,
+    addStock(item, quantity) {
+      if (!isItem(item)) return { ok: false, error: "Choose an item from the list." };
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Quantity must be a whole number above 0." };
+      }
+      data.stock[item] += quantity;
+      return { ok: true };
+    },
+    getStock: () => ({ ...data.stock }),
+    getLowStockItems: () =>
+      ITEMS.filter((item) => data.stock[item] < LOW_STOCK_PACKAGES * LARGE_PACKAGE[item]),
     distribute: notBuiltYet,
     getMonthlyReport: notBuiltYet,
   };
