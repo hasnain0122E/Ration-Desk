@@ -64,10 +64,12 @@ export function packageFor(members: number): Record<Item, number> {
 }
 
 /** What getData() gives out and createRationDesk() takes back. */
-type StoredData = { families: Family[]; stock: Record<Item, number> };
+type Ration = { slip: string; cnic: string; date: string; package: Record<Item, number> };
+type StoredData = { families: Family[]; stock: Record<Item, number>; rations: Ration[] };
 
 const CNIC_PATTERN = /^\d{5}-\d{7}-\d$/;
 const PHONE_PATTERN = /^03\d{9}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_MEMBERS = 20;
 const ELIGIBLE_LIMIT = 8000; // rupees per person
 const REVIEW_LIMIT = 12000; // rupees per person
@@ -108,14 +110,45 @@ function isItem(item: string): item is Item {
   return (ITEMS as readonly string[]).includes(item);
 }
 
+/** A date that exists, written year-month-day, like 2026-12-14. */
+function isRealDate(date: string): boolean {
+  if (!DATE_PATTERN.test(date)) return false;
+  const time = new Date(`${date}T00:00:00Z`);
+  // 29 February in a normal year would roll over to March, so compare the text back.
+  return !Number.isNaN(time.getTime()) && time.toISOString().startsWith(date);
+}
+
+/** "2026-12" for any date in December 2026. */
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+
+/** Why a family with this status cannot get ration, or undefined if it can. */
+function findRefusal(family: Family): string | undefined {
+  if (family.status === "review") {
+    return "This family is in review. A supervisor must check. No ration yet.";
+  }
+  if (family.status === "not_eligible") return "This family is not eligible for ration.";
+  return undefined;
+}
+
+/** SLIP-0001 for the first ration, counting up by 1. */
+function slipNumber(count: number): string {
+  return `SLIP-${String(count).padStart(4, "0")}`;
+}
+
 function notBuiltYet(): never {
   throw new Error("Not built yet");
 }
 
-/** Data saved before stock existed has no stock field, so every item starts at 0. */
+/** Data saved by an earlier feature may have no stock or rations: they start empty. */
 function loadStored(saved: DeskData): StoredData {
   const copy = structuredClone(saved ?? {}) as Partial<StoredData>;
-  return { families: copy.families ?? [], stock: { ...NO_STOCK, ...copy.stock } };
+  return {
+    families: copy.families ?? [],
+    stock: { ...NO_STOCK, ...copy.stock },
+    rations: copy.rations ?? [],
+  };
 }
 
 /**
@@ -157,7 +190,27 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     getStock: () => ({ ...data.stock }),
     getLowStockItems: () =>
       ITEMS.filter((item) => data.stock[item] < LOW_STOCK_PACKAGES * LARGE_PACKAGE[item]),
-    distribute: notBuiltYet,
+    distribute(cnic, date) {
+      if (!isRealDate(date)) {
+        return { ok: false, error: "Date must be a real date like 2026-12-14." };
+      }
+      const family = findFamily(cnic);
+      if (!family) return { ok: false, error: "This CNIC is not registered." };
+      const error = findRefusal(family);
+      if (error) return { ok: false, error };
+      const served = data.rations.some(
+        (ration) => ration.cnic === family.cnic && monthOf(ration.date) === monthOf(date),
+      );
+      if (served) return { ok: false, error: "This family already got ration this month." };
+
+      const pack = packageFor(family.members);
+      const short = ITEMS.filter((item) => data.stock[item] < pack[item]);
+      if (short.length > 0) return { ok: false, error: `Not enough stock: ${short.join(", ")}.` };
+      for (const item of ITEMS) data.stock[item] -= pack[item];
+      const slip = slipNumber(data.rations.length + 1);
+      data.rations.push({ slip, cnic: family.cnic, date, package: { ...pack } });
+      return { ok: true, slip, package: pack };
+    },
     getMonthlyReport: notBuiltYet,
   };
 }
