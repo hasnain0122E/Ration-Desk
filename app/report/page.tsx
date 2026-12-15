@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   AREAS,
@@ -11,6 +10,9 @@ import {
   type Item,
   type RationDesk,
 } from "@/lib/ration-desk";
+import { Icon } from "../components/icons";
+import { PageHead } from "../components/page-head";
+import { CnicPlate } from "../components/plate";
 import { loadData } from "../desk-storage";
 
 const ITEM_TEXT: Record<Item, { name: string; unit: string }> = {
@@ -39,82 +41,109 @@ function download(desk: RationDesk, month: string) {
 
 function Report({ desk, month }: { desk: RationDesk; month: string }) {
   const report = desk.getMonthlyReport(month);
+  const busiest = Math.max(1, ...AREAS.map((area) => report.byArea[area]));
   return (
     <>
-      <p>
-        <strong>Families served: {report.familiesServed}</strong>
+      <p className="kv" aria-live="polite">
+        <span className="unit">Families served in {month}</span>
+        <strong style={{ fontSize: "var(--t-2xl)" }}>{report.familiesServed}</strong>
       </p>
 
-      <h2>By area</h2>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Area</th>
-            <th scope="col">Families served</th>
-          </tr>
-        </thead>
-        <tbody>
-          {AREAS.map((area) => (
-            <tr key={area}>
-              <th scope="row">{area}</th>
-              <td>{report.byArea[area]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h2>Items used</h2>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Item</th>
-            <th scope="col">Used</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ITEMS.map((item) => (
-            <tr key={item}>
-              <th scope="row">{ITEM_TEXT[item].name}</th>
-              <td>
-                {report.stockUsed[item]} {ITEM_TEXT[item].unit}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h2>Eligible families not served</h2>
-      {report.notServed.length === 0 ? (
-        <p>No eligible family was missed.</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">CNIC</th>
-              <th scope="col">Area</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.notServed.map((cnic) => {
-              const { name, area } = desk.getFamily(cnic)!;
-              return (
-                <tr key={cnic}>
-                  <td>{name}</td>
-                  <td>{maskCnic(cnic)}</td>
-                  <td>{area}</td>
+      <div className="pair">
+        <section className="panel flush" aria-labelledby="area-title">
+          <h2 id="area-title">By area</h2>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col" className="num">
+                    Families served
+                  </th>
+                  <th scope="col" className="bar-cell">
+                    <span className="visually-hidden">Share</span>
+                  </th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+              </thead>
+              <tbody>
+                {AREAS.map((area) => (
+                  <tr key={area}>
+                    <th scope="row">{area}</th>
+                    <td className="num">{report.byArea[area]}</td>
+                    <td className="bar-cell" aria-hidden="true">
+                      <span className="bar-track">
+                        <span className="bar" style={{ width: `${(report.byArea[area] / busiest) * 100}%` }} />
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <p>
-        <button type="button" onClick={() => download(desk, month)}>
-          Download CSV
-        </button>
-      </p>
+        <section className="panel flush" aria-labelledby="items-title">
+          <h2 id="items-title">Items used</h2>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col" className="num">
+                    Used
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ITEMS.map((item) => (
+                  <tr key={item}>
+                    <th scope="row">{ITEM_TEXT[item].name}</th>
+                    <td className="num">
+                      {report.stockUsed[item]} <span className="unit">{ITEM_TEXT[item].unit}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section className="panel flush" aria-labelledby="missed-title">
+        <h2 id="missed-title">Eligible families not served</h2>
+        {report.notServed.length === 0 ? (
+          <div className="alert alert-ok" style={{ border: 0, borderRadius: 0 }}>
+            <Icon name="check" />
+            <p className="alert-text">No eligible family was missed.</p>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">CNIC</th>
+                  <th scope="col">Area</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.notServed.map((cnic) => {
+                  const { name, area } = desk.getFamily(cnic)!;
+                  return (
+                    <tr key={cnic}>
+                      <th scope="row">{name}</th>
+                      <td>
+                        <CnicPlate masked={maskCnic(cnic)} />
+                      </td>
+                      <td>{area}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   );
 }
@@ -130,24 +159,45 @@ export default function ReportPage() {
   }, []);
 
   return (
-    <main>
-      <p>
-        <Link href="/">Home</Link>
-      </p>
-      <h1>Monthly report</h1>
+    <main className="page" id="main">
+      <PageHead title="Monthly report" lede="Who got ration, what was used and who was missed, for one month.">
+        {desk && month && (
+          <button type="button" className="btn btn-secondary" onClick={() => download(desk, month)}>
+            <Icon name="download" size={20} />
+            Download CSV
+          </button>
+        )}
+      </PageHead>
+
       {desk ? (
         <>
-          <p>
-            <label>
-              Month
-              <br />
-              <input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-            </label>
-          </p>
-          {month ? <Report desk={desk} month={month} /> : <p>Choose a month.</p>}
+          <div className="field" style={{ maxWidth: 240 }}>
+            <label htmlFor="month">Month</label>
+            <input
+              id="month"
+              className="input"
+              type="month"
+              value={month}
+              onChange={(event) => setMonth(event.target.value)}
+            />
+          </div>
+          {month ? (
+            <Report desk={desk} month={month} />
+          ) : (
+            <div className="alert alert-info" role="status">
+              <Icon name="info" />
+              <p className="alert-text">Choose a month.</p>
+            </div>
+          )}
         </>
       ) : (
-        <p>Loading report...</p>
+        <div className="panel" role="status" aria-label="Loading report">
+          <div className="skeleton-rows">
+            <span className="skeleton" />
+            <span className="skeleton" />
+            <span className="skeleton" />
+          </div>
+        </div>
       )}
     </main>
   );

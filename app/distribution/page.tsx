@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createRationDesk, ITEMS, maskCnic, type Item } from "@/lib/ration-desk";
+import { Icon } from "../components/icons";
+import { PageHead } from "../components/page-head";
+import { CnicPlate, SlipPlate } from "../components/plate";
 import { loadData, saveData } from "../desk-storage";
 
 const ITEM_TEXT: Record<Item, { name: string; unit: string }> = {
@@ -33,6 +35,7 @@ export default function DistributionPage() {
   const [date, setDate] = useState("");
   const [given, setGiven] = useState<Given>();
   const [error, setError] = useState<string>();
+  const box = useRef<HTMLInputElement>(null);
 
   // The page is prepared in advance, so today's date is read after it opens.
   useEffect(() => {
@@ -45,6 +48,7 @@ export default function DistributionPage() {
     const date = today(); // read again, in case the page stayed open past midnight
     setDate(date);
     const result = desk.distribute(cnic, date);
+    box.current?.focus(); // ready for the next family
 
     if (!result.ok) {
       setGiven(undefined);
@@ -60,40 +64,87 @@ export default function DistributionPage() {
   }
 
   return (
-    <main>
-      <p>
-        <Link href="/">Home</Link>
-      </p>
-      <h1>Give ration</h1>
-      <p>Date: {date}</p>
-      <form onSubmit={give}>
-        <p>
-          <label>
-            CNIC (like 12345-1234567-1)
-            <br />
-            <input value={cnic} onChange={(event) => setCnic(event.target.value)} autoComplete="off" />
-          </label>
+    <main className="page" id="main">
+      <PageHead title="Give ration" lede="Type the CNIC of the family at the desk. A family gets ration once a month.">
+        <p className="kv">
+          <span className="unit">Today</span>
+          <strong>{date}</strong>
         </p>
-        <button type="submit">Give ration</button>
+      </PageHead>
+
+      <form className="panel" onSubmit={give} noValidate>
+        <div className="field">
+          <label htmlFor="cnic">CNIC of the family</label>
+          <span className="hint" id="cnic-hint">
+            Like 12345-1234567-1
+          </span>
+          <input
+            id="cnic"
+            ref={box}
+            className="input big"
+            value={cnic}
+            onChange={(event) => setCnic(event.target.value)}
+            autoComplete="off"
+            autoFocus
+            aria-describedby="cnic-hint"
+            aria-invalid={error ? true : undefined}
+          />
+        </div>
+        <div className="actions">
+          <button type="submit" className="btn btn-primary big">
+            Give ration
+          </button>
+        </div>
       </form>
+
       {error && (
-        <p role="alert">
-          <strong>{error}</strong>
-        </p>
+        <div className="alert alert-bad result" role="alert">
+          <Icon name="ban" />
+          <div className="alert-body">
+            <p className="alert-title">Ration not given</p>
+            <p className="alert-text">{error}</p>
+          </div>
+        </div>
       )}
+
       {given && (
-        <section role="status">
-          <h2>Ration given: {given.slip}</h2>
-          <p>
-            {given.name}, CNIC {given.cnic}, {given.date}
-          </p>
-          <ul>
-            {ITEMS.map((item) => (
-              <li key={item}>
-                {ITEM_TEXT[item].name}: {given.package[item]} {ITEM_TEXT[item].unit}
-              </li>
-            ))}
-          </ul>
+        <section className="panel flush result" role="status" aria-label="Ration given">
+          <div className="alert alert-ok" style={{ border: 0, borderRadius: 0 }}>
+            <Icon name="check" size={28} />
+            <div className="alert-body">
+              <p className="alert-title">Ration given</p>
+              <p className="kv alert-text">
+                <SlipPlate slip={given.slip} large />
+                <span>
+                  <strong>{given.name}</strong>
+                </span>
+                <CnicPlate masked={given.cnic} />
+                <span className="unit">{given.date}</span>
+              </p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Hand over</th>
+                  <th scope="col" className="num">
+                    Amount
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ITEMS.map((item) => (
+                  <tr key={item}>
+                    <th scope="row">{ITEM_TEXT[item].name}</th>
+                    <td className="num">
+                      {given.package[item]} <span className="unit">{ITEM_TEXT[item].unit}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </main>
