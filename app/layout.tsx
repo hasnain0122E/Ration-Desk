@@ -9,8 +9,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>
+    <html lang="en" suppressHydrationWarning>
+      {/* Browser extensions add attributes to <body> before React loads; that is not a bug in the app. */}
+      <body suppressHydrationWarning>
         <a className="skip" href="#main">
           Skip to the page
         </a>
