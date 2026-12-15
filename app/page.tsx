@@ -13,6 +13,9 @@ export default function Home() {
       <p>
         <Link href="/distribution">Give ration</Link>
       </p>
+      <p>
+        <Link href="/report">Monthly report</Link>
+      </p>
     </main>
   );
 }

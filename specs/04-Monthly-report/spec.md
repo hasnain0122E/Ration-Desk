@@ -1,7 +1,7 @@
 # Spec: Monthly Report
 
 - Feature: 04 Monthly Report
-- Status: Draft
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 
