@@ -22,7 +22,7 @@ Write 2 or 3 lines.
 npm install
 npm run dev
 ```
-Then open http://localhost:3000
+Then open https://ration-desk-delta.vercel.app/
 
 ## How to run the tests
 ```
@@ -30,4 +30,4 @@ npm test
 ```
 
 ## Made by
-Your name, roll no. SMIT BootCamp 8.0
+Hasnain, roll no., SMIT BootCamp 9.0
