@@ -50,6 +50,9 @@ export type RationDesk = {
   getLowStockItems(): Item[];
   distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }>; // date like "2026-12-14"
   getMonthlyReport(month: string): MonthlyReport; // month like "2026-12"
+  getReviewFamilies(): Family[]; // families waiting for a supervisor, in the order they were registered
+  approveFamily(cnic: string): Result; // review becomes eligible
+  declineFamily(cnic: string): Result; // review becomes not_eligible
   getData(): DeskData;
 };
 
@@ -142,6 +145,12 @@ function findRefusal(family: Family): string | undefined {
   return undefined;
 }
 
+/** The wording and the new status of each supervisor decision. */
+const DECISIONS = {
+  approve: { verb: "approved", status: "eligible" },
+  decline: { verb: "declined", status: "not_eligible" },
+} as const;
+
 /** SLIP-0001 for the first ration, counting up by 1. */
 function slipNumber(count: number): string {
   return `SLIP-${String(count).padStart(4, "0")}`;
@@ -193,6 +202,16 @@ export function reportToCsv(desk: RationDesk, month: string): string {
   return `${lines.join("\r\n\r\n")}\r\n`;
 }
 
+/** Gives a review family its new status. Any other family is refused and left as it is. */
+function decide(family: Family | undefined, decision: (typeof DECISIONS)[keyof typeof DECISIONS]): Result {
+  if (!family) return { ok: false, error: "This CNIC is not registered." };
+  if (family.status !== "review") {
+    return { ok: false, error: `Only a family in review can be ${decision.verb}.` };
+  }
+  family.status = decision.status;
+  return { ok: true };
+}
+
 /** Data saved by an earlier feature may have no stock or rations: they start empty. */
 function loadStored(saved: DeskData): StoredData {
   const copy = structuredClone(saved ?? {}) as Partial<StoredData>;
@@ -230,6 +249,11 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
 
     getData: () => structuredClone(data),
+
+    getReviewFamilies: () =>
+      data.families.filter((family) => family.status === "review").map((family) => ({ ...family })),
+    approveFamily: (cnic) => decide(findFamily(cnic), DECISIONS.approve),
+    declineFamily: (cnic) => decide(findFamily(cnic), DECISIONS.decline),
 
     addStock(item, quantity) {
       if (!isItem(item)) return { ok: false, error: "Choose an item from the list." };

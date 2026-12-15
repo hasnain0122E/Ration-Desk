@@ -11,6 +11,7 @@ const TASKS: { href: string; title: string; text: string; icon: IconName }[] = [
   { href: "/distribution", title: "Give ration", text: "Enter a CNIC and hand out this month's package.", icon: "give" },
   { href: "/families", title: "Register a family", text: "Add a new family and see if it is eligible.", icon: "register" },
   { href: "/stock", title: "Stock", text: "See what is left and add stock that arrived.", icon: "stock" },
+  { href: "/approvals", title: "Supervisor Approval", text: "Approve or decline families waiting for review.", icon: "approval" },
   { href: "/report", title: "Monthly report", text: "Families served, items used and families missed.", icon: "report" },
 ];
 

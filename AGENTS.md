@@ -77,6 +77,7 @@ The lead's tests use these. They are written in `lib/ration-desk.ts`.
 - If a change card adds a new input, add it to `lib/ration-desk.ts` and to this list.
 - Added by Feature 2: `packageFor(members)` gives the package for a family size.
 - Added by Feature 4: `reportToCsv(desk, month)` gives the monthly report as the text of a CSV file.
+- Added by Feature 5: `getReviewFamilies()` lists the families in review; `approveFamily(cnic)` makes a review family eligible; `declineFamily(cnic)` makes it not eligible. Both return `{ ok: true }` or `{ ok: false, error }`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

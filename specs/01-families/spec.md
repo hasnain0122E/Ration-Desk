@@ -101,7 +101,7 @@ Each family here has 4 members unless stated.
 - R8-i: Given 1 member and income Rs 8,000, when registered, then the status is eligible.
 - R8-j: Given 20 members and income Rs 240,000 (12,000 per person), when registered, then the status is review.
 - R8-k: Given a family whose status is review or not eligible, when it is registered with valid details, then it is saved with that status.
-- R8-l: Given a family with status review, when a supervisor looks at it, then the status is shown and cannot be changed.
+- R8-l: Given a family with status review, when a supervisor looks at it, then the status is shown and cannot be changed by editing the family. Only approving or declining it (Feature 5, R28 and R29) changes it.
 
 ### R9: Hidden CNIC
 - R9-a: Given a registered family with CNIC 42101-1234567-1, when it is shown on the screen, then the CNIC reads 42101-*******-1.
@@ -127,7 +127,7 @@ Each family here has 4 members unless stated.
 - SMS or WhatsApp messages
 - Printing
 - Giving ration (Feature 3)
-- A supervisor changing the status of a review family
+- A supervisor changing the status of a review family (done in Feature 5)
 - A list of registered families
 
 ## 7. Questions and client answers
@@ -136,3 +136,4 @@ Not used in this project. Where the brief is silent, the choice is written in th
 ## 8. Change log
 - v1 (2026-12-14): first version, from the client brief. No client meeting; gaps filled with simple defaults.
 - v2 (2026-12-14): removed the list of families; the desk records only the number of family members.
+- v3 (2026-12-15): R8-l and the "not included" list updated for Feature 5 (Supervisor Approval).
