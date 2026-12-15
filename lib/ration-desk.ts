@@ -78,6 +78,16 @@ const SMALL_PACKAGE: Record<Item, number> = { flour: 10, rice: 5, sugar: 2, oil:
 const LARGE_PACKAGE: Record<Item, number> = { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
 const LARGE_FAMILY_FROM = 5; // members
 const LOW_STOCK_PACKAGES = 5; // an item is low below this many Large packages
+// How each item is written in the downloaded report.
+const ITEM_COLUMNS: Record<Item, { name: string; unit: string }> = {
+  flour: { name: "Flour", unit: "kg" },
+  rice: { name: "Rice", unit: "kg" },
+  sugar: { name: "Sugar", unit: "kg" },
+  oil: { name: "Oil", unit: "litres" },
+  daal: { name: "Daal", unit: "kg" },
+};
+const FORMULA_START = /^[=+\-@]/;
+const NEEDS_QUOTES = /[",\r\n]/;
 
 function withoutOuterSpaces(input: FamilyInput): FamilyInput {
   return { ...input, name: input.name.trim(), cnic: input.cnic.trim(), phone: input.phone.trim() };
@@ -137,8 +147,50 @@ function slipNumber(count: number): string {
   return `SLIP-${String(count).padStart(4, "0")}`;
 }
 
-function notBuiltYet(): never {
-  throw new Error("Not built yet");
+/** How many of these families live in each area, 0 included. */
+function countByArea(families: Family[]): Record<Area, number> {
+  const counts = {} as Record<Area, number>;
+  for (const area of AREAS) counts[area] = families.filter((family) => family.area === area).length;
+  return counts;
+}
+
+/** The packages of these rations added together. */
+function totalUsed(rations: Ration[]): Record<Item, number> {
+  const total = { ...NO_STOCK };
+  for (const ration of rations) {
+    for (const item of ITEMS) total[item] += ration.package[item];
+  }
+  return total;
+}
+
+/** One value of a spreadsheet file, kept as text in a single column. */
+function csvValue(value: string | number): string {
+  const text = String(value);
+  const safe = FORMULA_START.test(text) ? `'${text}` : text;
+  return NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+/** The monthly report as the text of a CSV file, with full CNICs hidden. */
+export function reportToCsv(desk: RationDesk, month: string): string {
+  const report = desk.getMonthlyReport(month);
+  const missed = report.notServed.map((cnic) => {
+    const { name, area } = desk.getFamily(cnic)!;
+    return [name, maskCnic(cnic), area];
+  });
+  const parts: (string | number)[][][] = [
+    [
+      ["Monthly report", month],
+      ["Families served", report.familiesServed],
+    ],
+    [["Area", "Families served"], ...AREAS.map((area) => [area, report.byArea[area]])],
+    [
+      ["Item", "Used", "Unit"],
+      ...ITEMS.map((item) => [ITEM_COLUMNS[item].name, report.stockUsed[item], ITEM_COLUMNS[item].unit]),
+    ],
+    [["Name of family not served", "CNIC", "Area"], ...missed],
+  ];
+  const lines = parts.map((rows) => rows.map((row) => row.map(csvValue).join(",")).join("\r\n"));
+  return `${lines.join("\r\n\r\n")}\r\n`;
 }
 
 /** Data saved by an earlier feature may have no stock or rations: they start empty. */
@@ -211,6 +263,18 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       data.rations.push({ slip, cnic: family.cnic, date, package: { ...pack } });
       return { ok: true, slip, package: pack };
     },
-    getMonthlyReport: notBuiltYet,
+    getMonthlyReport(month) {
+      const rations = data.rations.filter((ration) => monthOf(ration.date) === month);
+      const servedCnics = new Set(rations.map((ration) => ration.cnic));
+      const served = data.families.filter((family) => servedCnics.has(family.cnic));
+      return {
+        familiesServed: servedCnics.size,
+        byArea: countByArea(served),
+        stockUsed: totalUsed(rations),
+        notServed: data.families
+          .filter((family) => family.status === "eligible" && !servedCnics.has(family.cnic))
+          .map((family) => family.cnic),
+      };
+    },
   };
 }
