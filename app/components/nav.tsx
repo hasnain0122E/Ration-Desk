@@ -9,6 +9,7 @@ const LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/distribution", label: "Give ration", icon: "give" },
   { href: "/families", label: "Register a family", icon: "register" },
   { href: "/stock", label: "Stock", icon: "stock" },
+  { href: "/approvals", label: "Supervisor Approval", icon: "approval" },
   { href: "/report", label: "Monthly report", icon: "report" },
 ];
 

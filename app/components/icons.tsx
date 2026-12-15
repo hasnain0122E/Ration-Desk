@@ -28,6 +28,12 @@ const PATHS = {
       <path d="M8 16v-4M12 16V8M16 16v-6" />
     </>
   ),
+  approval: (
+    <>
+      <rect x="5" y="4.5" width="14" height="16" rx="2" />
+      <path d="M9 4.5V3.5h6v1M9 13l2.2 2.2L15.5 11" />
+    </>
+  ),
   check: (
     <>
       <circle cx="12" cy="12" r="9" />
